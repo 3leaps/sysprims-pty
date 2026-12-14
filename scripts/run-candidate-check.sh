@@ -3,7 +3,7 @@ set -eu
 
 companion_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 sysprims_root=${SYSPRIMS_ROOT:-"$companion_root/../sysprims"}
-reviewed_sysprims_rev=5cb5047ab005bce17f376da3cb88d7afd6006877
+reviewed_sysprims_rev=4f9162fdd8adbdd440ffbb3f11ff4385c84095b2
 
 actual_sysprims_rev=$(git -C "$sysprims_root" rev-parse HEAD)
 if [ "$actual_sysprims_rev" != "$reviewed_sysprims_rev" ]; then

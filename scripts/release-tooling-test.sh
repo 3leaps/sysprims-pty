@@ -6,8 +6,7 @@ VERSION="$(tr -d '\r\n' < "$ROOT/VERSION")"
 TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/sysprims-pty-release-tooling.XXXXXX")"
 cleanup() {
 	if [ -n "${TMP_ROOT:-}" ] && [ -d "$TMP_ROOT" ]; then
-		find "$TMP_ROOT" -mindepth 1 -maxdepth 1 -exec rm -r {} +
-		rmdir "$TMP_ROOT"
+		rm -rf "$TMP_ROOT"
 	fi
 }
 trap cleanup EXIT HUP INT TERM
@@ -122,6 +121,29 @@ chmod +x "$stub_bin/minisign" "$stub_bin/gh"
 
 expect_fail "SYSPRIMS_PTY_REQUIRE_TAG requires an annotated tag" \
 	env SYSPRIMS_PTY_REQUIRE_TAG=1 "$copy_root/scripts/release-guard-tag-version.sh"
+
+for crate in sysprims-session sysprims-timeout; do
+	prerelease_copy="$TMP_ROOT/prerelease-${crate}"
+	mkdir -p "$prerelease_copy"
+	tar -C "$copy_root" --exclude .git -cf - . | tar -C "$prerelease_copy" -xf -
+	python3 -c '
+import re, sys
+from pathlib import Path
+lock = Path(sys.argv[1])
+crate = sys.argv[2]
+text = lock.read_text(encoding="utf-8")
+updated, count = re.subn(
+    rf"(?s)(\[\[package\]\]\nname = \"{re.escape(crate)}\"\nversion = \")([^\"]+)(\")",
+    r"\g<1>0.6.1-rc.1\g<3>",
+    text,
+    count=1,
+)
+assert count == 1, f"expected 1 match for {crate}, got {count}"
+lock.write_text(updated, encoding="utf-8")
+' "$prerelease_copy/Cargo.lock" "$crate"
+	expect_fail "version-check rejects prerelease lock version for ${crate}" \
+		python3 "$prerelease_copy/scripts/version-check.py"
+done
 
 git -C "$copy_root" \
 	-c user.name="release tooling test" \

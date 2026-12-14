@@ -2,6 +2,21 @@
 
 All notable changes to `sysprims-pty` are documented here.
 
+## 0.10.0 - 2026-12-14
+
+- Updates `sysprims-session` and `sysprims-timeout` dependencies from exact
+  `=0.2.4` pins to SemVer-compatible `0.6.0` requirements (`>=0.6.0, <0.7.0`),
+  adopting the published `sysprims` 0.6 line and removing the transitive
+  `rsfulmen` / `unsafe-libyaml` dependency chain.
+- Refreshes `Cargo.lock` to clear published `serde_json` advisories and yanked
+  `serde` / `pin-project-lite` versions.
+- Adds `deny.toml` and CI security/license checks (`cargo deny` and
+  `cargo audit`), SHA-pins GitHub Actions, and replaces third-party Rust
+  toolchain and GitHub release actions with pinned local/CLI equivalents.
+- Breaking version bump (`0.9.x` -> `0.10.0`) because `sysprims-timeout` types
+  appear in the public API (`ContainedPtyGuard`, `ContainmentChild`,
+  `TerminateTreeConfig`).
+
 ## 0.9.2 - 2026-09-21
 
 - Updates the exact `sysprims-session` and `sysprims-timeout` pins to the
