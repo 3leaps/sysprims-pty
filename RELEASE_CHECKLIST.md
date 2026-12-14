@@ -14,12 +14,18 @@ publication.
 
 ## Tag
 
+Release tags must be PGP-signed annotated tags created with the signing subkey
+pinned in `docs/security/release-signing-keys.asc` and
+`docs/security/expected-tag-fingerprints.txt`. Both the local post-tag guard
+and the `Release` workflow verify the tag signature against the committed key
+in an isolated keyring.
+
 ```bash
 VERSION=$(cat VERSION)
 git switch main
 git pull --ff-only origin main
 make release-preflight
-git tag -a "v${VERSION}" -m "v${VERSION}"
+git tag -s "v${VERSION}" -u "${SYSPRIMS_PTY_PGP_KEY_ID}" -m "v${VERSION}"
 git push origin "v${VERSION}"
 ```
 
@@ -117,7 +123,7 @@ gh release edit "v$(cat VERSION)" --draft=false
 
 ## Post-release verification
 
-- [ ] `vX.Y.Z` is annotated and peels to the reviewed commit.
+- [ ] `vX.Y.Z` is signed, annotated, and peels to the reviewed commit.
 - [ ] GitHub release is public and contains notes, license, SBOM, checksums,
       signatures, and public keys.
 - [ ] `make release-download-signed` then `make release-verify` pass from

@@ -4,7 +4,16 @@ set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 VERSION="$(tr -d '\r\n' < "$ROOT/VERSION")"
 TMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/sysprims-pty-release-tooling.XXXXXX")"
+GPG_TMP_ROOT="$(mktemp -d "/tmp/sysprims-pty-gpg.XXXXXX")"
 cleanup() {
+	if [ -n "${GPG_TMP_ROOT:-}" ] && [ -d "$GPG_TMP_ROOT" ]; then
+		for gpghome in "$GPG_TMP_ROOT"/t "$GPG_TMP_ROOT"/u; do
+			if [ -d "$gpghome" ]; then
+				gpgconf --homedir "$gpghome" --kill all >/dev/null 2>&1 || true
+			fi
+		done
+		rm -rf "$GPG_TMP_ROOT"
+	fi
 	if [ -n "${TMP_ROOT:-}" ] && [ -d "$TMP_ROOT" ]; then
 		rm -rf "$TMP_ROOT"
 	fi
@@ -122,6 +131,52 @@ chmod +x "$stub_bin/minisign" "$stub_bin/gh"
 expect_fail "SYSPRIMS_PTY_REQUIRE_TAG requires an annotated tag" \
 	env SYSPRIMS_PTY_REQUIRE_TAG=1 "$copy_root/scripts/release-guard-tag-version.sh"
 
+# Ephemeral GPG keys for signed-tag positive and negative controls
+gpg_trusted="$GPG_TMP_ROOT/t"
+gpg_untrusted="$GPG_TMP_ROOT/u"
+mkdir -m 700 "$gpg_trusted" "$gpg_untrusted"
+GNUPGHOME="$gpg_trusted" gpg --batch --pinentry-mode loopback --passphrase "" --quick-generate-key "Release Tooling Trusted <trusted@example.invalid>" ed25519 cert never >/dev/null 2>&1
+trusted_primary="$(GNUPGHOME="$gpg_trusted" gpg --batch --with-colons --list-keys | awk -F: '$1=="fpr" {print $10; exit}')"
+GNUPGHOME="$gpg_trusted" gpg --batch --pinentry-mode loopback --passphrase "" --quick-add-key "$trusted_primary" ed25519 sign never >/dev/null 2>&1
+trusted_subkey="$(GNUPGHOME="$gpg_trusted" gpg --batch --with-colons --list-keys | awk -F: '$1=="sub"{s=1; next} s && $1=="fpr"{print $10; exit}')"
+
+GNUPGHOME="$gpg_untrusted" gpg --batch --pinentry-mode loopback --passphrase "" --quick-generate-key "Release Tooling Untrusted <untrusted@example.invalid>" ed25519 sign never >/dev/null 2>&1
+untrusted_primary="$(GNUPGHOME="$gpg_untrusted" gpg --batch --with-colons --list-keys | awk -F: '$1=="fpr" {print $10; exit}')"
+
+mkdir -p "$copy_root/docs/security"
+GNUPGHOME="$gpg_trusted" gpg --batch --armor --export "$trusted_primary" > "$copy_root/docs/security/release-signing-keys.asc"
+printf 'primary=%s\nsubkey=%s\n' "$trusted_primary" "$trusted_subkey" > "$copy_root/docs/security/expected-tag-fingerprints.txt"
+git -C "$copy_root" add docs/security/release-signing-keys.asc docs/security/expected-tag-fingerprints.txt
+git -C "$copy_root" \
+	-c user.name="release tooling test" \
+	-c user.email="release-tooling-test@example.invalid" \
+	commit -q -m "commit fixture signing key"
+
+git -C "$copy_root" \
+	-c user.name="release tooling test" \
+	-c user.email="release-tooling-test@example.invalid" \
+	tag -a "v${VERSION}" -m "v${VERSION}"
+expect_fail "post-tag guard rejects unsigned annotated tag" \
+	env SYSPRIMS_PTY_REQUIRE_TAG=1 "$copy_root/scripts/release-guard-tag-version.sh"
+git -C "$copy_root" tag -d "v${VERSION}" >/dev/null
+
+GNUPGHOME="$gpg_untrusted" git -C "$copy_root" \
+	-c user.name="release tooling test" \
+	-c user.email="release-tooling-test@example.invalid" \
+	-c gpg.program=gpg \
+	tag -s "v${VERSION}" -u "$untrusted_primary" -m "v${VERSION}"
+expect_fail "post-tag guard rejects tag signed by untrusted key" \
+	env SYSPRIMS_PTY_REQUIRE_TAG=1 "$copy_root/scripts/release-guard-tag-version.sh"
+git -C "$copy_root" tag -d "v${VERSION}" >/dev/null
+
+GNUPGHOME="$gpg_trusted" git -C "$copy_root" \
+	-c user.name="release tooling test" \
+	-c user.email="release-tooling-test@example.invalid" \
+	-c gpg.program=gpg \
+	tag -s "v${VERSION}" -u "${trusted_subkey}!" -m "v${VERSION}"
+SYSPRIMS_PTY_REQUIRE_TAG=1 "$copy_root/scripts/release-guard-tag-version.sh" >/dev/null
+echo "[ok] post-tag guard accepts tag signed by committed signing subkey"
+
 for crate in sysprims-session sysprims-timeout; do
 	prerelease_copy="$TMP_ROOT/prerelease-${crate}"
 	mkdir -p "$prerelease_copy"
@@ -145,10 +200,6 @@ lock.write_text(updated, encoding="utf-8")
 		python3 "$prerelease_copy/scripts/version-check.py"
 done
 
-git -C "$copy_root" \
-	-c user.name="release tooling test" \
-	-c user.email="release-tooling-test@example.invalid" \
-	tag -a "v${VERSION}" -m "v${VERSION}"
 copy_sha="$(git -C "$copy_root" rev-parse "refs/tags/v${VERSION}^{commit}")"
 expect_fail "tag workflow verifier requires completed success on exact tag commit" \
 	env PATH="$stub_bin:$PATH" \
