@@ -6,8 +6,7 @@ VERSION="$(tr -d '\r\n' < "$ROOT/VERSION")"
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/sysprims-pty-consumer.XXXXXX")"
 cleanup() {
 	if [ -n "${WORK_DIR:-}" ] && [ -d "$WORK_DIR" ]; then
-		find "$WORK_DIR" -mindepth 1 -maxdepth 1 -exec rm -r {} +
-		rmdir "$WORK_DIR"
+		rm -rf "$WORK_DIR"
 	fi
 }
 trap cleanup EXIT HUP INT TERM

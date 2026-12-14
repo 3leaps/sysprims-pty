@@ -1,4 +1,4 @@
-.PHONY: help check check-candidate test-owned-pty-empty test-diabolical
+.PHONY: help check check-security check-candidate test-owned-pty-empty test-diabolical
 .PHONY: version-check release-tooling-test release-guard-tag-version release-guard-tag-version-post
 .PHONY: release-check release-preflight release-clean release-download release-notes
 .PHONY: release-checksums release-sign release-export-keys release-verify-checksums
@@ -13,6 +13,7 @@ CARGO ?= cargo
 help:
 	@printf '%s\n' \
 		'check                 Run formatting, lint, and host-safe tests' \
+		'check-security        Run cargo-deny (licenses/advisories/sources) and cargo-audit' \
 		'check-candidate       Check the exact sibling sysprims candidate' \
 		'test-owned-pty-empty  Prove explicit-close and natural-exit PTY cleanup' \
 		'test-diabolical       Run hostile containment scenes in disposable Docker' \
@@ -36,6 +37,12 @@ check:
 	$(CARGO) fmt --all -- --check
 	$(CARGO) clippy --all-targets --all-features -- -D warnings
 	$(CARGO) test --all-targets --all-features
+
+check-security:
+	$(CARGO) deny check licenses
+	$(CARGO) deny check advisories
+	$(CARGO) deny check sources
+	$(CARGO) audit
 
 check-candidate:
 	./scripts/run-candidate-check.sh
@@ -79,6 +86,7 @@ release-preflight:
 	fi
 	@$(MAKE) release-guard-tag-version MODE=pre-tag --silent
 	@$(MAKE) check --silent
+	@$(MAKE) check-security --silent
 	@$(MAKE) release-check --silent
 	@echo "[ok] release preflight passed"
 

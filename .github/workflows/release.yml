@@ -15,14 +15,16 @@ env:
 jobs:
   validate-version:
     name: Validate Version
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
           fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@1.88.0
+      - uses: ./.github/actions/setup-rust
+        with:
+          toolchain: 1.88.0
       - name: Guard exact annotated tag and version pack
         id: version
         run: |
@@ -35,45 +37,78 @@ jobs:
 
   package:
     name: Package Gate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: validate-version
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.88.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: ./.github/actions/setup-rust
         with:
+          toolchain: 1.88.0
           components: rustfmt, clippy
       - run: make check
       - run: make release-check
 
-  sbom:
-    name: Generate SBOM
-    runs-on: ubuntu-latest
+  license-check:
+    name: License & Dependency Check
+    runs-on: ubuntu-24.04
     needs: validate-version
     container:
-      image: ghcr.io/fulmenhq/sbom-tools@sha256:3e7de7c2887abd6050c918bdc27cf557a15a00b02a6783c4ba1de716e809bfd4
+      image: ghcr.io/fulmenhq/goneat-tools-runner-glibc:v0.5.19@sha256:3dac4a7cbcb02f55563c88f53b6407389cb4e403d0904caba35bb549b4844bf6
+      options: --user root
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - name: License check
+        run: cargo deny check licenses
+      - name: Advisory check
+        run: cargo deny check advisories
+      - name: Sources check
+        run: cargo deny check sources
+
+  security-audit:
+    name: Security Audit
+    runs-on: ubuntu-24.04
+    needs: validate-version
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: ./.github/actions/setup-rust
+        with:
+          toolchain: 1.98.1
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked --version 0.23.0
+      - name: Security audit
+        run: cargo audit
+
+  sbom:
+    name: Generate SBOM
+    runs-on: ubuntu-24.04
+    needs: validate-version
+    container:
+      image: ghcr.io/fulmenhq/sbom-tools@sha256:954267f9aca809b89af42bb97471a3c4d7b93c385c5625829b244b17b252fbde
       options: --user 1001
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Generate CycloneDX SBOM
         run: |
           syft dir:. -o cyclonedx-json > "sbom-${{ needs.validate-version.outputs.version }}.cdx.json"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7
         with:
           name: sbom
           path: sbom-${{ needs.validate-version.outputs.version }}.cdx.json
 
   draft-release:
     name: Draft GitHub Release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs:
       - validate-version
       - package
+      - license-check
+      - security-audit
       - sbom
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8
         with:
           name: sbom
           path: release
@@ -85,11 +120,19 @@ jobs:
           cp "docs/releases/v${version}.md" "release/release-notes-v${version}.md"
           find release -maxdepth 1 -type f -print | sort
       - name: Create unsigned draft release
-        uses: softprops/action-gh-release@v2
-        with:
-          draft: true
-          prerelease: false
-          fail_on_unmatched_files: true
-          generate_release_notes: false
-          body_path: release/release-notes-v${{ needs.validate-version.outputs.version }}.md
-          files: release/*
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.validate-version.outputs.version }}
+        run: |
+          set -euo pipefail
+          remote_peel="$(git ls-remote origin "refs/tags/${GITHUB_REF_NAME}^{}" | awk '{print $1}')"
+          if [ -z "$remote_peel" ] || [ "$remote_peel" != "$GITHUB_SHA" ]; then
+            echo "error: remote annotated tag ${GITHUB_REF_NAME} peeled to '${remote_peel}', expected '${GITHUB_SHA}'" >&2
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" \
+            --verify-tag \
+            --draft \
+            --title "$GITHUB_REF_NAME" \
+            --notes-file "release/release-notes-v${VERSION}.md" \
+            release/*
