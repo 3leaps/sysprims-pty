@@ -604,9 +604,9 @@ dependencies = [
 
 [[package]]
 name = "serial2"
-version = "0.2.40"
+version = "0.2.41"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8e087a5520aa9f127dd61c694d679370e9eef3c3e44dd3888cff7bb5fd31f571"
+checksum = "900b0c1a23bdcf0d1e202621b1306c6e1dffa723b372b161376ffaeeb49d2db5"
 dependencies = [
  "cfg-if",
  "libc",
@@ -697,15 +697,15 @@ dependencies = [
 
 [[package]]
 name = "sysprims-catalog"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c53f8799e91af2b8229f87217c77517ec05c76fc6dbb430db91d537816b1654f"
+checksum = "4d3a8564756c7a9eb12a99d14f790850d06fcdf5a41840c4ecf703f7f36a729c"
 
 [[package]]
 name = "sysprims-core"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "97fc00b0c6d294249d1520d59819fa36d0ea8c6a40f7d4408d8da20636c688a9"
+checksum = "8814b6a3829265bfff881b3867f11c422de688135edcdc78f8b7bbf833a6fb88"
 dependencies = [
  "sysprims-catalog",
  "thiserror 2.0.21",
@@ -714,9 +714,9 @@ dependencies = [
 
 [[package]]
 name = "sysprims-evidence"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "28c8c78b3f1ce794ea8bf32be014b9d25de8cc889ce427565679c3bb2a36761d"
+checksum = "1a51e54ea9a5906069e153ed43d8eb8b5657acd0e48843a5552a260755eae6fc"
 dependencies = [
  "canonprims-core",
  "canonprims-json",
@@ -728,9 +728,9 @@ dependencies = [
 
 [[package]]
 name = "sysprims-proc"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e5e3af5746752b9969d6446e039ae879dfdf817b2a40c9a06123eab0cb038b1a"
+checksum = "53fd524fcc4d6fb5e702b6f7de21b21dbc5cf593ac0c1be7dce83e9b758e7a7f"
 dependencies = [
  "libc",
  "serde",
@@ -746,7 +746,7 @@ dependencies = [
 
 [[package]]
 name = "sysprims-pty"
-version = "0.10.0"
+version = "0.11.0"
 dependencies = [
  "anyhow",
  "bitflags 1.3.2",
@@ -771,9 +771,9 @@ dependencies = [
 
 [[package]]
 name = "sysprims-session"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6a020bc0c8e9c2d8d31a0508789c7a1d159b0397264f0475481f8798814f7408"
+checksum = "f919a95c8141cc9dd4658f2b804e7441749c8d111b716fbbd9b6d3a12e254b08"
 dependencies = [
  "libc",
  "sysprims-core",
@@ -781,9 +781,9 @@ dependencies = [
 
 [[package]]
 name = "sysprims-signal"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6dc357c57693bebc7a52811e5af4e60e64299d4aee72a49c2efc2e2b12e75803"
+checksum = "aca6a258d915f0bc5c61f98e6a18a09bf79dad919a61785d37b0d35c763659f2"
 dependencies = [
  "libc",
  "sysprims-catalog",
@@ -794,9 +794,9 @@ dependencies = [
 
 [[package]]
 name = "sysprims-timeout"
-version = "0.6.0"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "827fe0d0300f5351e28ed4858b1ca28eba8c4deb0eb7a8009dc77e2c9ddd0d77"
+checksum = "29db750b08ecd22e8615ae906f1d412f81fa1edeb623d0f192efa2aaa5d5b94f"
 dependencies = [
  "libc",
  "serde",
