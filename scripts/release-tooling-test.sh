@@ -178,26 +178,29 @@ SYSPRIMS_PTY_REQUIRE_TAG=1 "$copy_root/scripts/release-guard-tag-version.sh" >/d
 echo "[ok] post-tag guard accepts tag signed by committed signing subkey"
 
 for crate in sysprims-session sysprims-timeout; do
-	prerelease_copy="$TMP_ROOT/prerelease-${crate}"
-	mkdir -p "$prerelease_copy"
-	tar -C "$copy_root" --exclude .git -cf - . | tar -C "$prerelease_copy" -xf -
-	python3 -c '
+	for bad_ver in 0.7.1-rc.1 0.6.0; do
+		bad_copy="$TMP_ROOT/bad-lock-${crate}-${bad_ver}"
+		mkdir -p "$bad_copy"
+		tar -C "$copy_root" --exclude .git -cf - . | tar -C "$bad_copy" -xf -
+		python3 -c '
 import re, sys
 from pathlib import Path
 lock = Path(sys.argv[1])
 crate = sys.argv[2]
+bad_ver = sys.argv[3]
 text = lock.read_text(encoding="utf-8")
 updated, count = re.subn(
     rf"(?s)(\[\[package\]\]\nname = \"{re.escape(crate)}\"\nversion = \")([^\"]+)(\")",
-    r"\g<1>0.6.1-rc.1\g<3>",
+    rf"\g<1>{bad_ver}\g<3>",
     text,
     count=1,
 )
 assert count == 1, f"expected 1 match for {crate}, got {count}"
 lock.write_text(updated, encoding="utf-8")
-' "$prerelease_copy/Cargo.lock" "$crate"
-	expect_fail "version-check rejects prerelease lock version for ${crate}" \
-		python3 "$prerelease_copy/scripts/version-check.py"
+' "$bad_copy/Cargo.lock" "$crate" "$bad_ver"
+		expect_fail "version-check rejects ${bad_ver} lock version for ${crate}" \
+			python3 "$bad_copy/scripts/version-check.py"
+	done
 done
 
 copy_sha="$(git -C "$copy_root" rev-parse "refs/tags/v${VERSION}^{commit}")"
