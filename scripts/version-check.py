@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SEMVER = re.compile(
     r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$"
 )
-SYSPRIMS_COMPAT = re.compile(r"^0\.6\.(0|[1-9]\d*)$")
+SYSPRIMS_COMPAT = re.compile(r"^0\.7\.(0|[1-9]\d*)$")
 CRATES_IO_SOURCE = "registry+https://github.com/rust-lang/crates.io-index"
 
 
@@ -81,7 +81,7 @@ if package.get("publish") is not True:
 deps = manifest.get("dependencies")
 if not isinstance(deps, dict) or "sysprims-timeout" not in deps:
     fail("missing sysprims-timeout registry dependency")
-check_exact_registry_req(deps["sysprims-timeout"], "sysprims-timeout", "0.6.0")
+check_exact_registry_req(deps["sysprims-timeout"], "sysprims-timeout", "0.7.0")
 
 unix_deps = (
     manifest.get("target", {})
@@ -90,7 +90,7 @@ unix_deps = (
 )
 if not isinstance(unix_deps, dict) or "sysprims-session" not in unix_deps:
     fail("missing cfg(unix) sysprims-session registry dependency")
-check_exact_registry_req(unix_deps["sysprims-session"], "sysprims-session", "0.6.0")
+check_exact_registry_req(unix_deps["sysprims-session"], "sysprims-session", "0.7.0")
 
 for table in iter_dep_tables(manifest):
     for dep_name, dep_spec in table.items():
@@ -133,6 +133,6 @@ for crate in ("sysprims-session", "sysprims-timeout"):
             fail(f"Cargo.lock has non-crates.io source for {crate}: {pkg.get('source')!r}")
         pkg_ver = str(pkg.get("version", ""))
         if not SYSPRIMS_COMPAT.fullmatch(pkg_ver):
-            fail(f"Cargo.lock has {crate} {pkg_ver}, expected stable 0.6.x")
+            fail(f"Cargo.lock has {crate} {pkg_ver}, expected stable 0.7.x")
 
 print(f"[ok] version pack is coherent for v{version}")

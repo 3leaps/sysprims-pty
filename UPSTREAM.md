@@ -24,6 +24,6 @@ The compatibility delta is intentionally narrow:
 - lifecycle, real-PTY, allocator-lock, and compatibility tests; and
 - mechanical current-Clippy fixes that do not change behavior.
 
-The minimum sysprims contract is `v0.6.0`, commit
-`4f9162fdd8adbdd440ffbb3f11ff4385c84095b2`. Compatibility is also checked
+The minimum sysprims contract is `v0.7.0`, commit
+`b0a47a906a99e54e6225c953c33c8f294b476541`. Compatibility is also checked
 against that reviewed sysprims revision before a companion release is cut.

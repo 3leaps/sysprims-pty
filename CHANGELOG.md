@@ -2,6 +2,16 @@
 
 All notable changes to `sysprims-pty` are documented here.
 
+## 0.10.1 - 2026-12-16
+
+- Updates `sysprims-session` and `sysprims-timeout` dependencies to
+  SemVer-compatible `0.7.0` requirements (`>=0.7.0, <0.8.0`), adopting the
+  published `sysprims` 0.7 line.
+- Refreshes `Cargo.lock` (`serial2` `0.2.40` -> `0.2.41` and `sysprims-*`
+  `0.6.0` -> `0.7.0`).
+- Enforces PGP-signed release tags against the committed release signing key
+  in local and CI release verification.
+
 ## 0.10.0 - 2026-12-14
 
 - Updates `sysprims-session` and `sysprims-timeout` dependencies from exact
