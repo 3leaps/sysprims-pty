@@ -1,6 +1,6 @@
 [package]
 name = "sysprims-pty"
-version = "0.10.1"
+version = "0.11.0"
 authors = ["Wez Furlong", "3 Leaps, LLC"]
 edition = "2018"
 rust-version = "1.88.0"
@@ -21,7 +21,7 @@ include = [
     "/LICENSE-MIT",
     "/CHANGELOG.md",
     "/RELEASE_NOTES.md",
-    "/docs/releases/v0.10.1.md",
+    "/docs/releases/v0.11.0.md",
     "/src/**/*.rs",
     "/tests/**/*.rs",
     "/examples/**/*.rs",
